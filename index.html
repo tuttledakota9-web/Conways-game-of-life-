@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Conway's Game of Life</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    color: #fff;
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #controls {
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+
+  canvas {
+    background: #000;
+    touch-action: none;
+  }
+</style>
+</head>
+
+<body>
+
+<div id="controls">
+  <button id="play">▶ Play</button>
+  <button id="pause">⏸ Pause</button>
+  <button id="clear">🧹 Clear</button>
+  <button id="random">🎲 Random</button>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const cellSize = 10;
+let cols, rows;
+let grid = [];
+let running = false;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - 60;
+  cols = Math.floor(canvas.width / cellSize);
+  rows = Math.floor(canvas.height / cellSize);
+  grid = createGrid();
+}
+window.addEventListener("resize", resize);
+resize();
+
+function createGrid() {
+  return Array.from({ length: cols }, () =>
+    Array.from({ length: rows }, () => 0)
+  );
+}
+
+function randomize() {
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      grid[x][y] = Math.random() > 0.7 ? 1 : 0;
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      if (grid[x][y]) {
+        ctx.fillStyle = "#0f0";
+        ctx.fillRect(
+          x * cellSize,
+          y * cellSize,
+          cellSize,
+          cellSize
+        );
+      }
+    }
+  }
+}
+
+function nextGeneration() {
+  const next = createGrid();
+
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      let neighbors = 0;
+
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
+            neighbors += grid[nx][ny];
+          }
+        }
+      }
+
+      if (grid[x][y] === 1 && (neighbors === 2 || neighbors === 3)) {
+        next[x][y] = 1;
+      } else if (grid[x][y] === 0 && neighbors === 3) {
+        next[x][y] = 1;
+      }
+    }
+  }
+
+  grid = next;
+}
+
+function loop() {
+  if (running) {
+    nextGeneration();
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+loop();
+
+canvas.addEventListener("pointerdown", e => {
+  const x = Math.floor(e.offsetX / cellSize);
+  const y = Math.floor(e.offsetY / cellSize);
+  if (x >= 0 && x < cols && y >= 0 && y < rows) {
+    grid[x][y] = grid[x][y] ? 0 : 1;
+    draw();
+  }
+});
+
+document.getElementById("play").onclick = () => running = true;
+document.getElementById("pause").onclick = () => running = false;
+document.getElementById("clear").onclick = () => {
+  running = false;
+  grid = createGrid();
+  draw();
+};
+document.getElementById("random").onclick = () => {
+  randomize();
+  draw();
+};
+
+draw();
+</script>
+
+</body>
+</html>
